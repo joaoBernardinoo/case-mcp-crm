@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  # SQLite version (default)
+  mcp-crm-sqlite:
+    build: .
+    container_name: mcp-crm-sqlite
+    environment:
+      - DB_TYPE=sqlite
+      - SQLITE_DB_PATH=/app/data/crm.db
+      - FAISS_INDEX_PATH=/app/faiss_index/users.index
+      - LOG_LEVEL=INFO
+    volumes:
+      - sqlite_data:/app/data
+      - faiss_index:/app/faiss_index
+    stdin_open: true
+    tty: true
+
+  # PostgreSQL version
+  mcp-crm-postgres:
+    build: .
+    container_name: mcp-crm-postgres
+    environment:
+      - DB_TYPE=postgresql
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=mcp_crm
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - FAISS_INDEX_PATH=/app/faiss_index/users.index
+      - LOG_LEVEL=INFO
+    volumes:
+      - faiss_index:/app/faiss_index
+    depends_on:
+      postgres:
+        condition: service_healthy
+    stdin_open: true
+    tty: true
+
+  # PostgreSQL database
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: mcp-crm-postgres-db
+    environment:
+      - POSTGRES_DB=mcp_crm
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  sqlite_data:
+  faiss_index:
+  postgres_data:

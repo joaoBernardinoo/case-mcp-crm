@@ -1,0 +1,27 @@
+{
+  "mcpServers": {
+    "crm-sqlite": {
+      "command": "python",
+      "args": ["-m", "src.server"],
+      "cwd": "/caminho/para/mcp-crm-server",
+      "env": {
+        "DB_TYPE": "sqlite",
+        "SQLITE_DB_PATH": "./data/crm.db",
+        "FAISS_INDEX_PATH": "./faiss_index/users.index",
+        "LOG_LEVEL": "INFO"
+      }
+    },
+    "crm-docker": {
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-e", "DB_TYPE=sqlite",
+        "-v", "/caminho/para/mcp-crm-server/data:/app/data",
+        "-v", "/caminho/para/mcp-crm-server/faiss_index:/app/faiss_index",
+        "mcp-crm-server"
+      ]
+    }
+  }
+}

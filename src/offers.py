@@ -129,7 +129,8 @@ def rank_offers(
 
     for idx, sim in enumerate(similarities):
         offer = offers[idx]
-        fit = score_to_fit(float(sim)) * risk_penalty(offer.risk_level, include_high_risk)
+        fit = score_to_fit(float(sim)) * \
+            risk_penalty(offer.risk_level, include_high_risk)
         ranked.append(
             {
                 "offer_id": offer.id,

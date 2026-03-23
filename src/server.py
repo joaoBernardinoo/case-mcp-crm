@@ -53,7 +53,8 @@ async def app_lifespan(server: FastMCP) -> AsyncIterator[dict]:
     vector_store.initialize()
 
     # Load and pre-compute offer embeddings once for fast recommendation.
-    offers_catalog_path = Path(__file__).resolve().parent.parent / "offers_catalog.json"
+    offers_catalog_path = Path(__file__).resolve(
+    ).parent.parent / "offers_catalog.json"
     offers_catalog = load_offers_catalog(offers_catalog_path)
     offers_texts = [build_offer_text(offer) for offer in offers_catalog]
     offers_embeddings = embedding_gen.generate_batch(offers_texts)

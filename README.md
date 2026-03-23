@@ -8,6 +8,7 @@ Servidor MCP (Model Context Protocol) com persistência e busca vetorial para as
 - **Busca semântica** de usuários usando similaridade vetorial (FAISS)
 - **Buscar usuário por ID** para recuperação direta
 - **Listar usuários** com paginação
+- **Recomendar proxima oferta PicPay** com ranking semantico e controle de risco
 - **Validação de email** completa
 - **Logging estruturado** para monitoramento
 - **Suporte a múltiplos bancos de dados**: SQLite (padrão) e PostgreSQL
@@ -125,6 +126,33 @@ Verifica saúde do servidor e retorna estatísticas.
 }
 ```
 
+### 6. recommend_next_picpay_offer
+
+Recomenda a proxima oferta PicPay para um usuario com base no perfil semantico e no objetivo atual.
+
+**Parâmetros:**
+- `user_id` (int): ID do usuario
+- `goal` (string): Objetivo financeiro atual
+- `top_k` (int): Quantidade de recomendacoes (padrao: 3)
+- `include_high_risk` (bool): Se true, reduz penalizacao de ofertas de alto risco
+
+**Retorno:**
+```json
+[
+  {
+    "offer_id": "pix_parcelado",
+    "offer_name": "Pix e Boleto Parcelado",
+    "category": "pagamento",
+    "risk_level": "medium",
+    "fit_score": 0.9123,
+    "why": "Perfil e objetivo indicam aderencia...",
+    "cta": "Oferecer simulacao de parcelamento...",
+    "safety_note": "Mostrar simulacao de custos totais...",
+    "eligibility_criteria": ["conta_ativa", "cartao_credito_aprovado"]
+  }
+]
+```
+
 ## Instalação
 
 ### Requisitos
@@ -229,70 +257,96 @@ pytest tests/test_database.py
 pytest tests/test_vector_store.py
 ```
 
-## Exemplos de Uso
+## Entrega
 
-### Usando com Claude Desktop
+- Link do repositorio: `https://github.com/seu-usuario/mcp-crm-server`
+- Instrucoes para rodar o projeto: ver secoes `Instalacao` e `Configuracao` neste README
+- Exemplos de uso: abaixo
 
-Adicione ao arquivo `claude_desktop_config.json`:
+## Exemplos de uso
 
-```json
-{
-  "mcpServers": {
-    "crm": {
-      "command": "python",
-      "args": ["-m", "src.server"],
-      "cwd": "/caminho/para/mcp-crm-server",
-      "env": {
-        "DB_TYPE": "sqlite",
-        "SQLITE_DB_PATH": "./data/crm.db"
-      }
-    }
-  }
-}
-```
+### Exemplo 1: create_user
 
-### Usando com Docker
+Entrada:
 
 ```json
 {
-  "mcpServers": {
-    "crm": {
-      "command": "docker",
-      "args": [
-        "run",
-        "-i",
-        "--rm",
-        "-e", "DB_TYPE=sqlite",
-        "-v", "/caminho/data:/app/data",
-        "-v", "/caminho/faiss_index:/app/faiss_index",
-        "mcp-crm-server"
-      ]
-    }
-  }
+  "name": "Maria Silva",
+  "email": "maria.silva@example.com",
+  "description": "Gerente de produto com experiencia em tecnologia, discovery e lideranca de times multidisciplinares."
 }
 ```
 
-### Exemplos de Interação
+Saida esperada:
 
-**Criar usuário:**
-```
-Crie um usuário chamado "Maria Silva" com email "maria@empresa.com" 
-e descrição "Gerente de produto com 5 anos de experiência em tecnologia"
-```
-
-**Buscar usuários:**
-```
-Encontre usuários relacionados a "gestão de produto"
+```json
+{
+  "id": 1,
+  "success": true
+}
 ```
 
-**Buscar por ID:**
-```
-Busque o usuário com ID 1
+### Exemplo 2: search_users
+
+Entrada:
+
+```json
+{
+  "query": "gerente de produto tecnologia",
+  "top_k": 3
+}
 ```
 
-**Listar usuários:**
+Saida esperada:
+
+```json
+[
+  {
+    "id": 1,
+    "name": "Maria Silva",
+    "email": "maria.silva@example.com",
+    "description": "Gerente de produto com experiencia em tecnologia, discovery e lideranca de times multidisciplinares.",
+    "score": 0.88
+  }
+]
 ```
-Liste todos os usuários cadastrados
+
+### Exemplo 3: get_user
+
+Entrada:
+
+```json
+{
+  "user_id": 1
+}
+```
+
+Saida esperada:
+
+```json
+{
+  "id": 1,
+  "name": "Maria Silva",
+  "email": "maria.silva@example.com",
+  "description": "Gerente de produto com experiencia em tecnologia, discovery e lideranca de times multidisciplinares."
+}
+```
+
+### Exemplo 4: health_check
+
+Saida esperada:
+
+```json
+{
+  "status": "healthy",
+  "database_type": "sqlite",
+  "total_users": 10,
+  "vector_stats": {
+    "total_vectors": 10,
+    "dimension": 384,
+    "index_path": "faiss_index/users.index"
+  }
+}
 ```
 
 ## Diferenciais Implementados

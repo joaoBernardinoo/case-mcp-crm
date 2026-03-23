@@ -2,6 +2,7 @@
 
 import json
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import AsyncIterator
 
 from fastmcp import FastMCP, Context
@@ -18,14 +19,21 @@ from src.validators import (
     validate_user_id,
     ValidationError
 )
-from src.validators import validate_query
-from src.models import APIResponse
+from src.offers import load_offers_catalog, build_offer_text, rank_offers
 from src.logger import get_logger, configure_logging
 
 # Configure logging
 config = load_config()
 configure_logging(config.log_level)
 logger = get_logger(__name__)
+
+
+def _get_lifespan_context(ctx: Context) -> dict:
+    """Safely access FastMCP lifespan context."""
+    request_context = ctx.request_context
+    if request_context is None or request_context.lifespan_context is None:
+        raise RuntimeError("MCP lifespan context is not available")
+    return request_context.lifespan_context
 
 
 # Lifespan management for resources
@@ -44,6 +52,12 @@ async def app_lifespan(server: FastMCP) -> AsyncIterator[dict]:
         config.vector_store, config.embedding.vector_dimension)
     vector_store.initialize()
 
+    # Load and pre-compute offer embeddings once for fast recommendation.
+    offers_catalog_path = Path(__file__).resolve().parent.parent / "offers_catalog.json"
+    offers_catalog = load_offers_catalog(offers_catalog_path)
+    offers_texts = [build_offer_text(offer) for offer in offers_catalog]
+    offers_embeddings = embedding_gen.generate_batch(offers_texts)
+
     logger.info(
         "Server initialized",
         db_type=config.database.db_type,
@@ -55,6 +69,8 @@ async def app_lifespan(server: FastMCP) -> AsyncIterator[dict]:
         "db": db,
         "embedding_gen": embedding_gen,
         "vector_store": vector_store,
+        "offers_catalog": offers_catalog,
+        "offers_embeddings": offers_embeddings,
         "config": config
     }
 
@@ -99,10 +115,10 @@ async def create_user(
         validated_description = validate_description(description)
 
         # Get resources from context
-        db: DatabaseInterface = ctx.request_context.lifespan_context["db"]
-        embedding_gen: EmbeddingGenerator = ctx.request_context.lifespan_context[
-            "embedding_gen"]
-        vector_store: VectorStore = ctx.request_context.lifespan_context["vector_store"]
+        lifespan = _get_lifespan_context(ctx)
+        db: DatabaseInterface = lifespan["db"]
+        embedding_gen: EmbeddingGenerator = lifespan["embedding_gen"]
+        vector_store: VectorStore = lifespan["vector_store"]
 
         # Check if email already exists
         if db.email_exists(validated_email):
@@ -164,10 +180,10 @@ async def search_users(
         validated_top_k = validate_top_k(top_k)
 
         # Get resources from context
-        db: DatabaseInterface = ctx.request_context.lifespan_context["db"]
-        embedding_gen: EmbeddingGenerator = ctx.request_context.lifespan_context[
-            "embedding_gen"]
-        vector_store: VectorStore = ctx.request_context.lifespan_context["vector_store"]
+        lifespan = _get_lifespan_context(ctx)
+        db: DatabaseInterface = lifespan["db"]
+        embedding_gen: EmbeddingGenerator = lifespan["embedding_gen"]
+        vector_store: VectorStore = lifespan["vector_store"]
 
         # Generate query embedding
         query_embedding = embedding_gen.generate(query.strip())
@@ -209,9 +225,84 @@ async def search_users(
     except Exception as e:
         logger.error("Error searching users", error=str(e))
         return json.dumps({"error": f"Internal error: {str(e)}"})
-    validated_query = validate_query(query)
-    validated_top_k = validate_top_k(top_k)
-    query_embedding = embedding_gen.generate(validated_query)
+
+
+@mcp.tool()
+async def recommend_next_picpay_offer(
+    user_id: int,
+    goal: str,
+    ctx: Context,
+    top_k: int = 3,
+    include_high_risk: bool = False
+) -> str:
+    """
+    Recommend the next PicPay offer using semantic matching and risk-aware scoring.
+
+    Args:
+        user_id: Existing user ID used as base profile
+        goal: User goal or current financial intent
+        top_k: Number of offers to return (1-100)
+        include_high_risk: Whether high risk offers can appear without penalty
+
+    Returns:
+        JSON string with ranked offer recommendations
+    """
+    logger.info(
+        "recommend_next_picpay_offer called",
+        user_id=user_id,
+        top_k=top_k,
+        include_high_risk=include_high_risk,
+    )
+
+    try:
+        validated_user_id = validate_user_id(user_id)
+        validated_top_k = validate_top_k(top_k)
+
+        if not goal or not goal.strip():
+            return json.dumps({"error": "Goal is required"})
+
+        lifespan = _get_lifespan_context(ctx)
+        db: DatabaseInterface = lifespan["db"]
+        embedding_gen: EmbeddingGenerator = lifespan["embedding_gen"]
+        offers_catalog = lifespan["offers_catalog"]
+        offers_embeddings = lifespan["offers_embeddings"]
+
+        user = db.get_user(validated_user_id)
+        if user is None:
+            error_msg = f"User with ID {validated_user_id} not found"
+            logger.warning(error_msg)
+            return json.dumps({"error": error_msg})
+
+        if not offers_catalog:
+            logger.error("Offers catalog is empty")
+            return json.dumps({"error": "Offers catalog is empty"})
+
+        query_text = f"{user.description}. Goal: {goal.strip()}"
+        query_embedding = embedding_gen.generate(query_text)
+
+        recommendations = rank_offers(
+            query_embedding=query_embedding,
+            offers=offers_catalog,
+            offer_embeddings=offers_embeddings,
+            user_text=user.description,
+            goal=goal.strip(),
+            top_k=validated_top_k,
+            include_high_risk=include_high_risk,
+        )
+
+        logger.info(
+            "Offer recommendation completed",
+            user_id=validated_user_id,
+            recommendations=len(recommendations),
+        )
+        return json.dumps(recommendations)
+
+    except ValidationError as e:
+        logger.warning("Validation error", error=str(e))
+        return json.dumps({"error": str(e)})
+    except Exception as e:
+        logger.error("Error recommending offers", error=str(e))
+        return json.dumps({"error": f"Internal error: {str(e)}"})
 
 
 @mcp.tool()
@@ -235,7 +326,8 @@ async def get_user(
         validated_user_id = validate_user_id(user_id)
 
         # Get database from context
-        db: DatabaseInterface = ctx.request_context.lifespan_context["db"]
+        lifespan = _get_lifespan_context(ctx)
+        db: DatabaseInterface = lifespan["db"]
 
         # Fetch user
         user = db.get_user(validated_user_id)
@@ -287,7 +379,8 @@ async def list_users(
             limit = 1000
 
         # Get database from context
-        db: DatabaseInterface = ctx.request_context.lifespan_context["db"]
+        lifespan = _get_lifespan_context(ctx)
+        db: DatabaseInterface = lifespan["db"]
 
         # Fetch users
         users = db.list_users(limit=limit, offset=0)
@@ -319,26 +412,12 @@ async def health_check(ctx: Context) -> str:
         JSON string with health status and statistics
     """
     try:
-        db: DatabaseInterface = ctx.request_context.lifespan_context["db"]
-        vector_store: VectorStore = ctx.request_context.lifespan_context["vector_store"]
-        config: Config = ctx.request_context.lifespan_context["config"]
+        lifespan = _get_lifespan_context(ctx)
+        db: DatabaseInterface = lifespan["db"]
+        vector_store: VectorStore = lifespan["vector_store"]
+        config: Config = lifespan["config"]
 
-        # Get all users count
-        all_users = db.list_users(limit=10000)
-
-        result = {
-            "status": "healthy",
-            "database_type": config.database.db_type,
-            "total_users": len(all_users),
-            "vector_stats": vector_store.get_stats()
-        }
-
-        return json.dumps(result)
-
-    except Exception as e:
-        logger.error("Health check failed", error=str(e))
-        return json.dumps({"status": "unhealthy", "error": str(e)})
-        # Count users efficiently (O(1) instead of O(n))
+        # Count users efficiently.
         total_users_count = db.count_users()
 
         result = {
@@ -349,6 +428,10 @@ async def health_check(ctx: Context) -> str:
         }
 
         return json.dumps(result)
+
+    except Exception as e:
+        logger.error("Health check failed", error=str(e))
+        return json.dumps({"status": "unhealthy", "error": str(e)})
 
 
 def main():

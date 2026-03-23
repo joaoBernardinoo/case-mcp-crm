@@ -26,7 +26,8 @@ class DatabaseConfig:
 class EmbeddingConfig:
     """Embedding model configuration."""
     model_name: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
-    vector_dimension: int = 384  # paraphrase-multilingual-MiniLM-L12-v2 produces 384-dim vectors
+    # paraphrase-multilingual-MiniLM-L12-v2 produces 384-dim vectors
+    vector_dimension: int = 384
 
 
 @dataclass
@@ -49,7 +50,7 @@ def load_config() -> Config:
     # Ensure directories exist
     sqlite_path = os.getenv("SQLITE_DB_PATH", "./data/crm.db")
     faiss_path = os.getenv("FAISS_INDEX_PATH", "./faiss_index/users.index")
-    
+
     Path(sqlite_path).parent.mkdir(parents=True, exist_ok=True)
     Path(faiss_path).parent.mkdir(parents=True, exist_ok=True)
 
@@ -64,7 +65,8 @@ def load_config() -> Config:
             postgres_password=os.getenv("POSTGRES_PASSWORD", "postgres"),
         ),
         embedding=EmbeddingConfig(
-            model_name=os.getenv("EMBEDDING_MODEL", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"),
+            model_name=os.getenv(
+                "EMBEDDING_MODEL", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"),
             vector_dimension=384,
         ),
         vector_store=VectorStoreConfig(

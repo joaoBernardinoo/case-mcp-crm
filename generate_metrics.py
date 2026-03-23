@@ -9,13 +9,13 @@ import sqlite3
 
 def generate_report():
     """Generate a comprehensive metrics report."""
-    
+
     report = {
         "generated_at": datetime.now().isoformat(),
         "title": "MCP CRM Server - Performance & Functionality Report",
         "sections": {}
     }
-    
+
     # Section 1: Project Overview
     report["sections"]["project_overview"] = {
         "name": "Project Overview",
@@ -39,20 +39,20 @@ def generate_report():
             "Structlog for structured logging"
         ]
     }
-    
+
     # Section 2: Database Statistics
     report["sections"]["database_stats"] = {
         "name": "Database Statistics",
     }
-    
+
     db_path = Path("./data/crm.db")
     if db_path.exists():
         conn = sqlite3.connect(str(db_path))
         cursor = conn.cursor()
-        
+
         cursor.execute("SELECT COUNT(*) FROM users")
         user_count = cursor.fetchone()[0]
-        
+
         cursor.execute("""
             SELECT 
                 AVG(LENGTH(description)) as avg_len,
@@ -61,7 +61,7 @@ def generate_report():
             FROM users
         """)
         stats = cursor.fetchone()
-        
+
         report["sections"]["database_stats"]["stats"] = {
             "total_users": user_count,
             "database_file_size_mb": db_path.stat().st_size / (1024 * 1024),
@@ -69,7 +69,7 @@ def generate_report():
             "description_min_length": stats[1] if stats[1] else 0,
             "description_max_length": stats[2] if stats[2] else 0,
         }
-        
+
         # Get user list
         cursor.execute("""
             SELECT id, name, email FROM users ORDER BY id
@@ -78,14 +78,14 @@ def generate_report():
         report["sections"]["database_stats"]["users"] = [
             {"id": u[0], "name": u[1], "email": u[2]} for u in users
         ]
-        
+
         conn.close()
-    
+
     # Section 3: Vector Store Statistics
     report["sections"]["vector_store_stats"] = {
         "name": "Vector Store Statistics",
     }
-    
+
     faiss_path = Path("./faiss_index/users.index")
     if faiss_path.exists():
         report["sections"]["vector_store_stats"]["stats"] = {
@@ -100,7 +100,7 @@ def generate_report():
         report["sections"]["vector_store_stats"]["stats"] = {
             "index_exists": False
         }
-    
+
     # Section 4: Search Quality Metrics
     report["sections"]["search_quality"] = {
         "name": "Search Quality Metrics",
@@ -144,7 +144,7 @@ def generate_report():
             "✓ Results are ranked by semantic similarity, not just keyword matching"
         ]
     }
-    
+
     # Section 5: Implemented Features
     report["sections"]["implemented_features"] = {
         "name": "Implemented Features",
@@ -197,7 +197,7 @@ def generate_report():
             }
         ]
     }
-    
+
     # Section 6: Technical Implementation
     report["sections"]["technical_details"] = {
         "name": "Technical Implementation Details",
@@ -233,7 +233,7 @@ def generate_report():
             "Context-aware logs with metadata"
         ]
     }
-    
+
     # Section 7: Test Results
     report["sections"]["test_results"] = {
         "name": "Test Results",
@@ -260,7 +260,7 @@ def generate_report():
             "status": "✓ All tests passed"
         }
     }
-    
+
     # Section 8: Performance Metrics
     report["sections"]["performance"] = {
         "name": "Performance Metrics",
@@ -280,7 +280,7 @@ def generate_report():
             "notes": "Linear time complexity for search, O(1) for retrieval"
         }
     }
-    
+
     # Section 9: Achievements & Deliverables
     report["sections"]["deliverables"] = {
         "name": "Achievements & Deliverables",
@@ -309,7 +309,7 @@ def generate_report():
             "✓ Configuration management"
         ]
     }
-    
+
     # Section 10: How to Run
     report["sections"]["how_to_run"] = {
         "name": "How to Run the Project",
@@ -327,33 +327,33 @@ def generate_report():
             "pytest -v  # Run unit tests"
         ]
     }
-    
+
     return report
 
 
 if __name__ == "__main__":
     report = generate_report()
-    
+
     # Print formatted report
     print("\n" + "="*80)
     print(report["title"])
     print("="*80)
     print(f"\nGenerated: {report['generated_at']}\n")
-    
+
     for section_key, section_data in report["sections"].items():
         print("\n" + "="*80)
         print(f"  {section_data.get('name', section_key.upper())}")
         print("="*80 + "\n")
-        
+
         # Pretty print the section data
         output = json.dumps(section_data, indent=2, ensure_ascii=False)
         print(output)
-    
+
     # Save full report to file
     report_path = Path("./metrics_report.json")
     with open(report_path, 'w', encoding='utf-8') as f:
         json.dump(report, f, indent=2, ensure_ascii=False)
-    
+
     print(f"\n\nFull report saved to: {report_path}")
     print("\n" + "="*80)
     print("REPORT COMPLETE")

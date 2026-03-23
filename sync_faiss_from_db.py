@@ -36,15 +36,19 @@ def rebuild_faiss_index(batch_size: int = 256) -> dict:
 
     try:
         total_users = db.count_users()
-        logger.info("Starting FAISS rebuild", total_users=total_users, batch_size=batch_size)
+        logger.info("Starting FAISS rebuild",
+                    total_users=total_users, batch_size=batch_size)
 
         embedding_gen = EmbeddingGenerator(config.embedding)
 
         target_index_path = Path(config.vector_store.index_path)
-        temp_index_path = target_index_path.with_suffix(target_index_path.suffix + ".rebuild")
+        temp_index_path = target_index_path.with_suffix(
+            target_index_path.suffix + ".rebuild")
 
-        temp_vector_config = replace(config.vector_store, index_path=str(temp_index_path))
-        temp_vector_store = VectorStore(temp_vector_config, config.embedding.vector_dimension)
+        temp_vector_config = replace(
+            config.vector_store, index_path=str(temp_index_path))
+        temp_vector_store = VectorStore(
+            temp_vector_config, config.embedding.vector_dimension)
         temp_vector_store.initialize()
 
         processed = 0
@@ -69,13 +73,15 @@ def rebuild_faiss_index(batch_size: int = 256) -> dict:
             offset += len(users)
 
             if processed % 1000 == 0 or processed == total_users:
-                logger.info("Rebuild progress", processed=processed, total=total_users)
+                logger.info("Rebuild progress",
+                            processed=processed, total=total_users)
 
         temp_vector_store.save()
 
         # Promote rebuilt index to active index atomically.
         _replace_file_if_exists(temp_index_path, target_index_path)
-        _replace_file_if_exists(temp_index_path.with_suffix(".map"), target_index_path.with_suffix(".map"))
+        _replace_file_if_exists(temp_index_path.with_suffix(
+            ".map"), target_index_path.with_suffix(".map"))
 
         final_stats = temp_vector_store.get_stats()
         logger.info(
@@ -95,7 +101,8 @@ def rebuild_faiss_index(batch_size: int = 256) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Rebuild FAISS index from DB users")
+    parser = argparse.ArgumentParser(
+        description="Rebuild FAISS index from DB users")
     parser.add_argument(
         "--batch-size",
         type=int,

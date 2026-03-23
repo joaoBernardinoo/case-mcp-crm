@@ -1,0 +1,76 @@
+{
+  "offers": [
+    {
+      "id": "pix_parcelado",
+      "name": "Pix e Boleto Parcelado",
+      "category": "pagamento",
+      "description": "Pague contas e boletos parcelando em ate 12x no cartao de credito. Alternativa de parcelamento em ate 36x direto. Ideal para quem precisa de folego no fim do mes.",
+      "keywords": ["contas", "boleto", "parcelar", "prazo", "folego", "divida", "atrasado", "emergencia"],
+      "risk_level": "medium",
+      "eligibility_criteria": ["conta_ativa", "cartao_credito_aprovado"]
+    },
+    {
+      "id": "pix_agendado",
+      "name": "Pix Agendado",
+      "category": "pagamento",
+      "description": "Agende transferencias Pix para datas futuras. Automatize pagamentos recorrentes e nunca mais esqueca uma conta.",
+      "keywords": ["organizado", "agenda", "recorrente", "automacao", "planejamento", "contas fixas"],
+      "risk_level": "low",
+      "eligibility_criteria": ["conta_ativa"]
+    },
+    {
+      "id": "cofrinho_objetivo",
+      "name": "Cofrinho com Rendimento",
+      "category": "poupanca",
+      "description": "Crie cofrinhos para objetivos especificos com rendimento automatico. Aportes programados, metas visuais e resgate quando quiser.",
+      "keywords": ["economizar", "reserva", "objetivo", "viagem", "emergencia", "organizacao", "disciplina"],
+      "risk_level": "low",
+      "eligibility_criteria": ["conta_ativa"]
+    },
+    {
+      "id": "conta_rendimento",
+      "name": "Conta que Rende",
+      "category": "poupanca",
+      "description": "Dinheiro parado na conta rendendo automaticamente todos os dias. Liquidez imediata, sem burocracia.",
+      "keywords": ["sobra", "saldo", "render", "investir", "passivo", "dinheiro parado"],
+      "risk_level": "low",
+      "eligibility_criteria": ["conta_ativa"]
+    },
+    {
+      "id": "cartao_gold_cashback",
+      "name": "Cartao PicPay Gold",
+      "category": "cartao",
+      "description": "Cartao de credito com cashback em todas as compras, beneficios em streaming, transporte e muito mais. Sem anuidade.",
+      "keywords": ["compras", "beneficios", "cashback", "streaming", "transporte", "vantagens", "credito"],
+      "risk_level": "medium",
+      "eligibility_criteria": ["score_minimo", "renda_comprovada"]
+    },
+    {
+      "id": "modo_seguro_conta",
+      "name": "Modo Seguro da Conta",
+      "category": "seguranca",
+      "description": "Bloqueio inteligente de transacoes suspeitas, autenticacao reforcada e notificacoes em tempo real. Protecao 24h.",
+      "keywords": ["seguranca", "protecao", "suspeita", "roubo", "golpe", "desconfianca", "cuidado"],
+      "risk_level": "low",
+      "eligibility_criteria": ["conta_ativa"]
+    },
+    {
+      "id": "emprestimo_pessoal",
+      "name": "Emprestimo Pessoal",
+      "category": "credito",
+      "description": "Credito pessoal com taxas competitivas, aprovacao rapida e pagamento em ate 24 meses. Dinheiro na conta em minutos.",
+      "keywords": ["dinheiro", "urgente", "emprestimo", "divida", "quitar", "investir", "capital", "giro"],
+      "risk_level": "high",
+      "eligibility_criteria": ["score_minimo", "historico_picpay", "renda_comprovada"]
+    },
+    {
+      "id": "seguro_carteira",
+      "name": "Seguro Carteira Digital",
+      "category": "seguro",
+      "description": "Protecao contra fraudes, roubo de celular e perda de dados. Reembolso de valores em caso de incidentes de seguranca.",
+      "keywords": ["protecao", "fraude", "celular", "roubado", "perda", "tranquilidade", "seguro"],
+      "risk_level": "low",
+      "eligibility_criteria": ["conta_ativa"]
+    }
+  ]
+}
